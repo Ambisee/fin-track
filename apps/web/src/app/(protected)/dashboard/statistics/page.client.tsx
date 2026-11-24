@@ -160,12 +160,13 @@ function ChartDisplay(props: ChartDisplayProps) {
 					</DialogTrigger>
 				</EmptyContent>
 			</Empty>
-
-			// <div className="w-full h-62.5 flex items-center justify-center flex-col gap-2">
-			// 	<h4>No transaction.</h4>
-
-			// </div>
 		)
+	}
+
+	const categoryToColorVarMap: Record<string, string> = {}
+	for (let i = 0; i < props.data.length; i++) {
+		const d = props.data[i]
+		categoryToColorVarMap[d.category] = `--chart-${i + 1}`
 	}
 
 	return (
@@ -200,8 +201,11 @@ function ChartDisplay(props: ChartDisplayProps) {
 						dataKey={props.dataKey}
 						minAngle={15}
 					>
-						{props.data.map((_, index) => (
-							<Cell key={`cell-${index}`} fill={`var(--chart-${index + 1}`} />
+						{props.data.map((value, index) => (
+							<Cell
+								key={`cell-${index}`}
+								fill={`var(${categoryToColorVarMap[value.category]})`}
+							/>
 						))}
 					</Pie>
 				</PieChart>
@@ -209,11 +213,11 @@ function ChartDisplay(props: ChartDisplayProps) {
 			<ul className="[&>li:not(:last-child)]:mb-1.5">
 				{props.data
 					.toSorted((a, b) => b.percentage - a.percentage)
-					.map((value: StatisticGroup, index: number) => (
+					.map((value: StatisticGroup) => (
 						<CategoryItem
 							key={`${value.category}-${value.isPositive}`}
 							value={value}
-							groupColor={`var(--chart-${index + 1})`}
+							groupColor={`var(${categoryToColorVarMap[value.category]})`}
 						/>
 					))}
 			</ul>
