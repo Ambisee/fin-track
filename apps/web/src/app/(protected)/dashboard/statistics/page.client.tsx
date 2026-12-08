@@ -59,6 +59,7 @@ import { createContext, useContext, useState } from "react"
 import { useMediaQuery } from "react-responsive"
 import { Cell, Pie, PieChart } from "recharts"
 import { DashboardPageLayout } from "../_components/DashboardPageLayout"
+import { ColorHelper } from "@/lib/helper/ColorHelper"
 
 interface StatsUIProps {
 	stats: Statistics
@@ -163,10 +164,13 @@ function ChartDisplay(props: ChartDisplayProps) {
 		)
 	}
 
+	const generateColor = ColorHelper.createColorGenerator({
+		background: "#00ff00"
+	})
 	const categoryToColorVarMap: Record<string, string> = {}
 	for (let i = 0; i < props.data.length; i++) {
 		const d = props.data[i]
-		categoryToColorVarMap[d.category] = `--chart-${i + 1}`
+		categoryToColorVarMap[d.category] = generateColor()
 	}
 
 	return (
@@ -204,7 +208,7 @@ function ChartDisplay(props: ChartDisplayProps) {
 						{props.data.map((value, index) => (
 							<Cell
 								key={`cell-${index}`}
-								fill={`var(${categoryToColorVarMap[value.category]})`}
+								fill={categoryToColorVarMap[value.category]}
 							/>
 						))}
 					</Pie>
@@ -217,7 +221,7 @@ function ChartDisplay(props: ChartDisplayProps) {
 						<CategoryItem
 							key={`${value.category}-${value.isPositive}`}
 							value={value}
-							groupColor={`var(${categoryToColorVarMap[value.category]})`}
+							groupColor={categoryToColorVarMap[value.category]}
 						/>
 					))}
 			</ul>
