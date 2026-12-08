@@ -20,7 +20,7 @@ pnpm-debug.log*
 .env*.local
 .env.backend
 .env.frontend
-**/.env*
+!**/.env.example
 
 # Docker
 compose_copy.yaml
