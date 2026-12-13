@@ -8,63 +8,105 @@ type Lab = Vec3
 
 interface ColorGeneratorOptions {
 	rngSeed?: number
-	background?: string
-	minBackgroundContrast?: number
 	minDeltaE?: number
 	maxAttempts?: number
+	baseColors?: Hex[]
 }
+
+const DEFAULT_BASE_COLORS: Hex[] = [
+	"#F54900",
+	"#009689",
+	"#104E64",
+	"#FFB900",
+	"#FE9A00",
+	"#7C3BED",
+	"#D926A9",
+	"#16A249",
+	"#0A85C2",
+	"#E86E30"
+]
 
 class ColorHelper {
 	/**
-	 * Creates a color generator for pie chart slices. Each call returns a random
-	 * color that differs from every color the generator has already returned and
-	 * has adequate contrast against the background.
+	 * Creates a color generator for pie chart slices. Each call returns a color
+	 * that differs from every color the generator has already returned.
 	 *
-	 * Checks applied to each candidate:
-	 *  - Background contrast: WCAG contrast ratio against the background
-	 *    (default 3:1, the WCAG 1.4.11 threshold for graphical objects).
-	 *  - Slice separation: CIE Lab ΔE (CIE76) from every previous color
-	 *    (default 30, a clearly visible difference).
+	 * Order: the base colors are returned first, in the order given. Once they
+	 * are used up, each call returns an interpolated color. If no base colors are
+	 * given, the defaults are used. Base colors are returned as provided and are
+	 * not checked against minDeltaE.
+	 *
+	 * Hue: interpolated candidate hues fall between the hues of the base colors
+	 * (along the shorter arc of the color wheel). Achromatic base colors (greys)
+	 * have no hue and are ignored. If no base color has a hue, hues are fully
+	 * random. Saturation is always at maximum (1). Lightness is random within a
+	 * pleasant band.
+	 *
+	 * Slice separation: CIE Lab ΔE (CIE76) from every previous color must be at
+	 * least minDeltaE (default 30, a clearly visible difference).
 	 *
 	 * If no candidate passes within maxAttempts, the candidate that is farthest
 	 * from the existing colors is returned, so the function always produces a color.
 	 */
 	static createColorGenerator(options: ColorGeneratorOptions = {}) {
 		const {
-			rngSeed = 42,
-			background = "#171717",
-			minBackgroundContrast = 3,
+			rngSeed = 0,
 			minDeltaE = 30,
-			maxAttempts = 500
+			maxAttempts = 500,
+			baseColors = DEFAULT_BASE_COLORS
 		} = options
 
 		random.use(rngSeed)
 
-		const bgRgb = this.hexToRgb(background)
-		const bgLum = this.relativeLuminance(bgRgb)
 		const used: { hex: Hex; rgb: RGB; lab: Lab }[] = [] // { hex, rgb, lab } for every color returned so far
 
+		// Chromatic base colors, in the order they will be returned.
+		const chromaticBase = baseColors.filter(
+			(hex) => this.rgbToHue(this.hexToRgb(hex)) !== null
+		)
+		let nextBase = 0
+
+		// Hue anchors from the chromatic base colors.
+		const anchors = chromaticBase.map(
+			(hex) => this.rgbToHue(this.hexToRgb(hex)) as number
+		)
+
+		const pickHue = (): number => {
+			if (anchors.length === 0) {
+				return random.float(0, 1) * 360
+			}
+			if (anchors.length === 1) {
+				return anchors[0]
+			}
+			// Pick a segment between consecutive anchors (wrapping around) and a point along it.
+			const seg = Math.min(
+				anchors.length - 1,
+				Math.floor(random.float(0, 1) * anchors.length)
+			)
+			const t = random.float(0, 1)
+			return this.lerpHue(anchors[seg], anchors[(seg + 1) % anchors.length], t)
+		}
+
 		return function nextPieColor() {
-			let fallback = null
+			// Return the base colors first, in order.
+			if (nextBase < chromaticBase.length) {
+				const hex = chromaticBase[nextBase++]
+				const rgb = ColorHelper.hexToRgb(hex)
+				used.push({ hex, rgb, lab: ColorHelper.rgbToLab(rgb) })
+				return hex
+			}
+
+			// Then interpolated colors.
+			let fallback: { hex: Hex; rgb: RGB; lab: Lab } | null = null
 			let fallbackDist = -Infinity
 
-			const minNum = 0
-			const maxNum = 1
 			for (let i = 0; i < maxAttempts; i++) {
-				// Random HSL candidate; saturation and lightness kept in a pleasant band.
-				const h = random.float(minNum, maxNum) * 360
-				const s = 0.55 + random.float(minNum, maxNum) * 0.35
-				const l = 0.3 + random.float(minNum, maxNum) * 0.35
+				// Random HSL candidate: hue from base colors (or random), saturation at max,
+				// lightness kept in a pleasant band.
+				const h = pickHue()
+				const s = 1
+				const l = 0.3 + random.float(0, 1) * 0.35
 				const rgb = ColorHelper.hslToRgb(h, s, l)
-
-				// Reject candidates that are too close to the background.
-				if (
-					ColorHelper.contrastRatio(ColorHelper.relativeLuminance(rgb), bgLum) <
-					minBackgroundContrast
-				) {
-					continue
-				}
-
 				const lab = ColorHelper.rgbToLab(rgb)
 
 				// Distance to the nearest previously generated color.
@@ -86,19 +128,18 @@ class ColorHelper {
 				}
 			}
 
-			// No candidate met the thresholds: use the most distinct one found.
+			// No candidate met the threshold: use the most distinct one found.
 			if (fallback) {
 				used.push(fallback)
 				return fallback.hex
 			}
 
-			// Extremely unlikely: every candidate failed the background check.
-			// Return a plain dark color so the slice is still visible.
+			// Only reached if maxAttempts is 0: return a plain grey so the slice is visible.
 			const color = {
 				hex: "#333333",
 				rgb: [51, 51, 51] as RGB,
 				lab: ColorHelper.rgbToLab([51, 51, 51])
-			} as const
+			}
 			used.push(color)
 			return color.hex
 		}
@@ -111,6 +152,32 @@ class ColorHelper {
 
 	static rgbToHex([r, g, b]: Vec3): string {
 		return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")
+	}
+
+	// Hue in degrees [0, 360), or null for achromatic colors (no hue)
+	static rgbToHue([r, g, b]: Vec3): number | null {
+		const rn = r / 255,
+			gn = g / 255,
+			bn = b / 255
+		const max = Math.max(rn, gn, bn),
+			min = Math.min(rn, gn, bn)
+		const d = max - min
+		if (d === 0) return null
+
+		let h: number
+		if (max === rn) h = ((gn - bn) / d) % 6
+		else if (max === gn) h = (bn - rn) / d + 2
+		else h = (rn - gn) / d + 4
+
+		return (h * 60 + 360) % 360
+	}
+
+	// Interpolate between hue a and hue b along the shorter arc, t in [0, 1]
+	static lerpHue(a: number, b: number, t: number): number {
+		let diff = b - a
+		if (diff > 180) diff -= 360
+		if (diff < -180) diff += 360
+		return (a + diff * t + 360) % 360
 	}
 
 	static hslToRgb(h: number, s: number, l: number): Vec3 {
@@ -137,21 +204,6 @@ class ColorHelper {
 	static linearize(v: number): number {
 		v /= 255
 		return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-	}
-
-	// WCAG relative luminance
-	static relativeLuminance([r, g, b]: Vec3): number {
-		return (
-			0.2126 * this.linearize(r) +
-			0.7152 * this.linearize(g) +
-			0.0722 * this.linearize(b)
-		)
-	}
-
-	// WCAG contrast ratio between two luminances (range 1 to 21)
-	static contrastRatio(l1: number, l2: number): number {
-		const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1]
-		return (hi + 0.05) / (lo + 0.05)
 	}
 
 	// sRGB -> CIE Lab (D65)
