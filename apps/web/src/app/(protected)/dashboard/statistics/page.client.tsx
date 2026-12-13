@@ -164,9 +164,7 @@ function ChartDisplay(props: ChartDisplayProps) {
 		)
 	}
 
-	const generateColor = ColorHelper.createColorGenerator({
-		background: "#00ff00"
-	})
+	const generateColor = ColorHelper.createColorGenerator()
 	const categoryToColorVarMap: Record<string, string> = {}
 	for (let i = 0; i < props.data.length; i++) {
 		const d = props.data[i]

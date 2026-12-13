@@ -32,7 +32,7 @@ class ColorHelper {
 	static createColorGenerator(options: ColorGeneratorOptions = {}) {
 		const {
 			rngSeed = 42,
-			background = "#ffffff",
+			background = "#171717",
 			minBackgroundContrast = 3,
 			minDeltaE = 30,
 			maxAttempts = 500

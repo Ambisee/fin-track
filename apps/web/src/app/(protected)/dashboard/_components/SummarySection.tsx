@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import ConditionalWrapper from "@/components/user/ConditionalWrapper"
 import { EntryViewOptions } from "@/components/user/TimeFilterControlPanel"
 import { MONTHS } from "@/lib/constants"
+import { ColorHelper } from "@/lib/helper/ColorHelper"
 import { DateHelper } from "@/lib/helper/DateHelper"
 import { StatisticsHelper, TotalByDay } from "@/lib/helper/StatisticsHelper"
 import { useAmountFormatter, useDashboardTransactionEntries } from "@/lib/hooks"
@@ -181,6 +182,7 @@ function SpendingByCategoryPieChart() {
 	const ledgerId = settingsQuery.data?.visibleLedger.id
 
 	const formatAmount = useAmountFormatter()
+	const generateColor = ColorHelper.createColorGenerator()
 	const entryDataQuery = useDashboardTransactionEntries(ledgerId, viewOptions)
 
 	const totalSpendingByCategory = useMemo(() => {
@@ -236,11 +238,11 @@ function SpendingByCategoryPieChart() {
 									data={totalSpendingByCategory}
 									minAngle={10}
 								>
-									{totalSpendingByCategory?.map((value, index) => (
+									{totalSpendingByCategory?.map((value) => (
 										<Cell
 											className="transition-transform origin-center"
 											key={value.category}
-											fill={`var(--chart-${index + 1})`}
+											fill={generateColor()}
 										/>
 									))}
 								</Pie>
