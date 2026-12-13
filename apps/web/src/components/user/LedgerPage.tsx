@@ -1,6 +1,6 @@
 import InputSkeleton from "@/components/user/InputSkeleton"
 import { Button } from "@/components/ui/button"
-import ComboBox from "@/components/ui/combobox"
+import CurrencyDropdown from "@/components/user/CurrencyDropdown"
 import {
 	DialogClose,
 	DialogDescription,
@@ -181,22 +181,15 @@ export default function LedgerPage(props: LedgerPageProps) {
 						<Controller
 							control={form.control}
 							name="currency"
-							render={({ field: { value, onChange, ...restFields } }) => (
+							render={({ field: { value, onChange } }) => (
 								<Field>
 									<FieldLabel className="text-sm">Currency</FieldLabel>
 									{(props.isInitialized ?? true) ? (
-										<ComboBox
-											closeOnSelect
+										<CurrencyDropdown
 											disabled={isFormLoading}
-											value={value.name}
-											onChange={(e) => onChange(JSON.parse(e))}
-											values={
-												props.currencyList.map((val) => ({
-													label: val.name,
-													value: JSON.stringify(val)
-												})) ?? []
-											}
-											{...restFields}
+											currencies={props.currencyList}
+											value={value}
+											onValueChange={onChange}
 										/>
 									) : (
 										<InputSkeleton />

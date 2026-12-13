@@ -19,7 +19,7 @@ import { useDashboardTransactionEntries } from "@/lib/hooks"
 import { TransactionReportDocument } from "@fintrack/transaction-report"
 import { isNonNullable } from "@fintrack/utils"
 import SubSectionTitle from "../SubSectionTitle"
-import ComboBox from "@/components/ui/combobox"
+import SelectionDropdown from "@/components/user/SelectionDropdown"
 import TransactionCsvDataViewer from "@/components/user/TransactionReport/TransactionCsvDataViewer"
 
 function MonthGroupList(props: {
@@ -114,11 +114,10 @@ export default function Documents() {
 				</p>
 			</div>
 			<div className="mt-2">
-				<ComboBox
-					closeOnSelect
+				<SelectionDropdown
 					value={selectedFileType}
-					values={SUPPORTED_FILE_TYPES}
-					onChange={(value) => setSelectedFileType(value)}
+					options={SUPPORTED_FILE_TYPES}
+					onValueChange={(value) => setSelectedFileType(value)}
 				/>
 			</div>
 			<div className="mt-4 relative h-96 rounded-md border overflow-y-auto">

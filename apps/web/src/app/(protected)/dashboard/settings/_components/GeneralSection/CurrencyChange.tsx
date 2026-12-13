@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import ComboBox from "@/components/ui/combobox"
+import CurrencyDropdown from "@/components/user/CurrencyDropdown"
 import {
 	Field,
 	FieldDescription,
@@ -135,18 +135,12 @@ export default function CurrencyChange() {
 							{field.value.id === -1 ? (
 								<InputSkeleton />
 							) : (
-								<ComboBox
-									closeOnSelect
-									value={field.value.name}
-									onChange={(e) => {
-										form.setValue(field.name, JSON.parse(e))
+								<CurrencyDropdown
+									currencies={currencies ?? []}
+									value={field.value}
+									onValueChange={(currency) => {
+										form.setValue(field.name, currency)
 									}}
-									values={
-										currencies?.map((val) => ({
-											label: val.name,
-											value: JSON.stringify(val)
-										})) ?? []
-									}
 								/>
 							)}
 							{fieldState.invalid && <FieldError errors={[fieldState.error]} />}
